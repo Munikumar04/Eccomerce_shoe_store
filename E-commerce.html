@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Shoe Store</title>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 20px; background: #fafafa; }
+    h1 { text-align: center; margin-bottom: 20px; }
+    .products { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 20px; }
+    .product { border: 1px solid #ddd; border-radius: 10px; padding: 15px; text-align: center; background: white; }
+    .product img { width: 100%; height: 150px; object-fit: cover; border-radius: 10px; }
+    .product h3 { margin: 10px 0 5px; font-size: 18px; }
+    .product p { margin: 5px 0; }
+    button { padding: 6px 12px; background: #007bff; color: white; border: none; border-radius: 5px; cursor: pointer; }
+    button:hover { background: #0056b3; }
+    .qty-controls { margin: 10px 0; display: flex; justify-content: center; align-items: center; gap: 10px; }
+    .qty-controls button { background: #333; }
+    .cart { margin-top: 30px; background: #f5f5f5; padding: 15px; border-radius: 10px; }
+    .cart h2 { margin-top: 0; }
+    .cart-item { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+    .filter-btn {
+      position: fixed;
+      top: 20px;
+      right: 20px;
+      padding: 8px 14px;
+      background: #007bff;
+      color: white;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      z-index: 1000;
+    }
+    .filter-btn:hover { background: #0056b3; }
+    .filters {
+      position: fixed;
+      top: 60px;
+      right: 20px;
+      background: white;
+      border: 1px solid #ddd;
+      padding: 15px;
+      border-radius: 10px;
+      box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+      width: 220px;
+      display: none; 
+    }
+    .filters h3 { margin-top: 0; font-size: 16px; }
+    .filters label { font-weight: bold; display: block; margin-top: 10px; }
+    .pay-btn {background: green;
+  margin: 15px auto;
+  padding: 8px 16px;
+  font-size: 14px;
+  border-radius: 6px;
+  display: block;
+  width: auto;
+  min-width: 120px;
+  text-align: center;}
+    .payment-options { display: none; margin-top: 15px; }
+    .payment-options a { display: block; margin: 8px 0; text-decoration: none; background: #007bff; color: white; padding: 8px; border-radius: 5px; text-align: center; }
+    .payment-options a:hover { background: #0056b3; }
+    .address-form { display: none; margin-top: 15px; }
+    .address-form input { width: 100%; padding: 8px; margin: 5px 0; border: 1px solid #ccc; border-radius: 5px; }
+  </style>
+</head>
+<body>
+<h1>👟 Shoe Store</h1>
+<div class="products" id="productList"></div>
+<button class="filter-btn" onclick="toggleFilters()">Filters</button>
+<button class="cart-icon" onclick="window.location.href='cart.html'">🛒 Cart</button>
+<div class="filters" id="filtersPanel">
+  <h3>Filters</h3>
+  <label>Brand:</label>
+  <select id="brandFilter" onchange="applyFilters()">
+    <option value="all">All</option>
+    <option value="Nike">Nike</option>
+    <option value="Adidas">Adidas</option>
+    <option value="Puma">Puma</option>
+    <option value="Bata">Bata</option>
+  </select>
+  <label>Gender:</label>
+  <select id="genderFilter" onchange="applyFilters()">
+    <option value="all">All</option>
+    <option value="Male">Male</option>
+    <option value="Female">Female</option>
+  </select>
+  <label>Max Price (₹):</label>
+  <input type="range" id="priceFilter" min="500" max="5000" step="500" value="5000" onchange="applyFilters()">
+  <span id="priceValue">5000</span>
+</div>
+<script>
+  const products = [
+    { id: 1, name: "Nike Running Shoes", brand: "Nike", gender: "Male", price: 3500, img: "data:image/jpeg;base64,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" },
+    { id: 2, name: "Adidas Sneakers", brand: "Adidas", gender: "Male", price: 4200, img: "data:image/jpeg;base64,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" },
+    { id: 3, name: "Puma Slippers", brand: "Puma", gender: "Female", price: 1200, img: "https://5.imimg.com/data5/SELLER/Default/2021/9/HB/ZQ/FE/137411238/women-puma-slippers.jpeg" },
+    { id: 4, name: "Bata Sandals", brand: "Bata", gender: "male", price: 800, img: "https://www.rajashoes.in/VendorAssets/1029/StoreImages/Large/13612127GRY-ORG.jpg" },
+    { id: 5, name: "Adidas Sports Shoes", brand: "Adidas", gender: "Male", price: 2800, img: "https://assets.ajio.com/medias/sys_master/root/20240416/3LV9/661e659a05ac7d77bb0d6781/-1117Wx1400H-469584604-white-MODEL.jpg" },
+    { id: 6, name: "Nike Casual Sneakers", brand: "Nike", gender: "Female", price: 3200, img: "https://static.nike.com/a/images/c_limit,w_592,f_auto/t_product_v1/685dd173-195c-4b28-aaf9-c91fd61dfd4c/WMNS+AIR+FORCE+1+%2707+ESS.png" },
+    { id: 7, name: "Puma Sports Shoes", brand: "Puma", gender: "Male", price: 2500, img: "https://images.puma.com/image/upload/f_auto,q_auto,b_rgb:fafafa,w_600,h_600/global/192259/02/sv01/fnd/IND/fmt/png/Hybrid-NX-Men's-Running-Shoes" },
+    { id: 8, name: "Puma Sneakers", brand: "Bata", gender: "Male", price: 600, img: "https://m.media-amazon.com/images/I/51sX5zbiQ8L.jpg" },
+    { id: 9, name: "Adidas Running Shoes", brand: "Adidas", gender: "Female", price: 3800, img: "https://assets.adidas.com/images/w_600,f_auto,q_auto/7e7fb29c17d04aa6a8229fe421d7988d_9366/Runfalcon_5_Running_Shoes_White_IH7760_HM8.jpg" },
+    { id: 10, name: "Nike Sports Shoes", brand: "Nike", gender: "Male", price: 1500, img: "https://static.nike.com/a/images/t_PDP_936_v1/f_auto,q_auto:eco/3138c8f0-5929-48d7-8c58-9126f53d8463/NIKE+INTERACT+RUN+EASYON.png" }
+  ];
+  let cartItems = [];
+  const productQuantities = {};
+  function renderProducts(list) {
+    const container = document.getElementById("productList");
+    container.innerHTML = "";
+    list.forEach(p => {
+      container.innerHTML += `
+        <div class="product">
+          <img src="${p.img}" alt="${p.name}">
+          <h3>${p.name}</h3>
+          <p><b>Brand:</b> ${p.brand}</p>
+          <p><b>Gender:</b> ${p.gender}</p>
+          <p><b>Price:</b> ₹${p.price}</p>
+          <div class="qty-controls">
+            <button onclick="changeProductQty(${p.id}, -1)">-</button>
+            <span id="qty-${p.id}">1</span>
+            <button onclick="changeProductQty(${p.id}, 1)">+</button>
+          </div>
+          <button onclick="addToCart(${p.id})">Add to Cart</button>
+        </div>
+      `;
+    });
+  }
+  function toggleFilters() {
+    const panel = document.getElementById("filtersPanel");
+    panel.style.display = panel.style.display === "block" ? "none" : "block";
+  }
+  function changeProductQty(id, change) {
+    if (!productQuantities[id]) productQuantities[id] = 1;
+    productQuantities[id] = Math.max(1, productQuantities[id] + change);
+    document.getElementById(`qty-${id}`).textContent = productQuantities[id];
+  }
+  function addToCart(id) {
+    const product = products.find(p => p.id === id);
+    const qty = productQuantities[id] || 1;
+    const existing = cartItems.find(item => item.id === id);
+    if (existing) {
+      existing.qty += qty;
+    } else {
+      cartItems.push({ ...product, qty });
+    }
+    renderCart();
+  }
+  function renderCart() {
+    const cart = document.getElementById("cart");
+    if (cartItems.length === 0) {
+      cart.innerHTML = "<h2>🛒 Cart</h2><p>No items in cart</p>";
+      return;
+    }
+    let html = "<h2>🛒 Cart</h2>";
+    let total = 0;
+    cartItems.forEach(item => {
+      total += item.price * item.qty;
+      html += `
+        <div class="cart-item">
+          <span>${item.name}</span>
+          <span>x${item.qty}</span>
+          <span>₹${(item.price * item.qty).toFixed(2)}</span>
+        </div>`;
+    });
+    html += `<hr><p><b>Total: ₹${total.toFixed(2)}</b></p>`;
+    html += `<button class="pay-btn" onclick="showAddressForm()">Pay Now</button>`;
+    html += `
+      <div class="address-form" id="addressForm">
+        <h3>Enter Delivery Details</h3>
+        <input type="text" id="userAddress" placeholder="Full Address">
+        <input type="text" id="userPhone" placeholder="Phone Number">
+        <button class="pay-btn" onclick="proceedToPayment()">Proceed to Payment</button>
+      </div>
+      <div class="payment-options" id="paymentOptions">
+        <h3>Choose Payment Method</h3>
+        <a href="https://pay.google.com" target="_self">Google Pay</a>
+        <a href="https://www.phonepe.com" target="_self">PhonePe</a>
+        <a href="https://paytm.com" target="_self">Paytm</a>
+      </div>
+    `;
+    cart.innerHTML = html;
+  }
+  function showAddressForm() {
+    document.getElementById("addressForm").style.display = "block";
+  }
+  function proceedToPayment() {
+    let address = document.getElementById("userAddress").value.trim();
+    let phone = document.getElementById("userPhone").value.trim();
+    if (address === "" || phone === "") {
+      alert("Please enter both address and phone number.");
+      return;
+    }
+    document.getElementById("addressForm").style.display = "none";
+    document.getElementById("paymentOptions").style.display = "block";
+  }
+  function applyFilters() {
+    const brand = document.getElementById("brandFilter").value;
+    const gender = document.getElementById("genderFilter").value;
+    const maxPrice = parseInt(document.getElementById("priceFilter").value);
+    document.getElementById("priceValue").textContent = maxPrice;
+    let filtered = products.filter(p => 
+      (brand === "all" || p.brand === brand) &&
+      (gender === "all" || p.gender === gender) &&
+      p.price <= maxPrice
+    );
+    renderProducts(filtered);
+  }
+  renderProducts(products);
+</script>
+</body>
+</html>
